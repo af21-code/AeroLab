@@ -9,11 +9,34 @@
   font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); }
+html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink); }
+button { font: inherit; }
 .top { display: flex; align-items: center; justify-content: space-between; padding: 14px 22px; border-bottom: 1px solid var(--edge); }
 .brand { display: flex; align-items: baseline; gap: 10px; }
 .logo { font-weight: 800; font-size: 20px; letter-spacing: -0.5px; }
 .tag { color: var(--muted); font-size: 14px; }
-.stage { position: relative; padding: 16px 22px; }
-#tunnel { width: 100%; display: block; border-radius: 12px; border: 1px solid var(--edge); background: #000; }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 18px; padding: 16px 22px; }
+.stage { min-width: 0; }
+.tunnel-wrap { position: relative; }
+#tunnel, #overlay { width: 100%; display: block; border-radius: 12px; }
+#tunnel { border: 1px solid var(--edge); background: #000; }
+#overlay { position: absolute; inset: 0; pointer-events: none; }
+
+.side { display: flex; flex-direction: column; gap: 16px; }
+.side section { background: var(--panel); border: 1px solid var(--edge); border-radius: 12px; padding: 14px; }
+.side h2 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.presets button, .ghost { background: #182539; color: var(--ink); border: 1px solid var(--edge); border-radius: 8px; padding: 8px 6px; cursor: pointer; }
+.presets button:hover, .ghost:hover { border-color: var(--accent); }
+.ghost { width: 100%; }
+.part { display: flex; align-items: center; gap: 10px; padding: 6px 2px; cursor: pointer; font-size: 14px; }
+.part input { accent-color: var(--accent); width: 16px; height: 16px; }
+.slider { margin-top: 10px; font-size: 14px; }
+.slider label { display: flex; justify-content: space-between; color: var(--muted); }
+.slider input { width: 100%; accent-color: var(--accent); }
 .error { margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: #3a1d1d; color: #ffd6d6; }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+}

@@ -13,10 +13,36 @@
       <span class="tag">Virtual Wind Tunnel</span>
     </div>
   </header>
-  <main class="stage">
-    <canvas id="tunnel"></canvas>
-    <div id="error" class="error" hidden></div>
-  </main>
+  <div class="layout">
+    <main class="stage">
+      <div class="tunnel-wrap">
+        <canvas id="tunnel"></canvas>
+        <canvas id="overlay"></canvas>
+      </div>
+      <div id="error" class="error" hidden></div>
+    </main>
+    <aside class="side">
+      <section>
+        <h2>Presets</h2>
+        <div class="presets">
+          <button data-preset="road">Road car</button>
+          <button data-preset="sport">Sport</button>
+          <button data-preset="gt3">GT3</button>
+        </div>
+      </section>
+      <section>
+        <h2>Aero parts</h2>
+        <div id="parts"></div>
+        <div class="slider">
+          <label for="wingAngle">Wing angle <span id="wingAngleValue"></span></label>
+          <input id="wingAngle" type="range" min="0" max="20" step="1">
+        </div>
+      </section>
+      <section>
+        <button id="resetFlow" class="ghost">Restart the airflow</button>
+      </section>
+    </aside>
+  </div>
   <script type="module" src="src/main.js"></script>
 </body>
 </html>

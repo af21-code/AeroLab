@@ -254,6 +254,7 @@ uniform float uU0;
 uniform vec3 uPalette[16];
 uniform float uHighlight;
 uniform float uTime;
+uniform vec4 uView; // visible window in cells: x0, y0, x1, y1
 out vec4 outColor;
 
 vec3 turbo(float x) {
@@ -274,8 +275,9 @@ vec3 diverge(float x) {
   return x < 0.0 ? mix(mid, neg, -x) : mix(mid, pos, x);
 }
 void main() {
-  vec2 cell = vUv * vec2(uSize);
+  vec2 cell = mix(uView.xy, uView.zw, vUv);
   ivec2 p = ivec2(cell);
+  vec2 uv = cell / vec2(uSize);
   float id = floor(texelFetch(uMask, p, 0).r * 255.0 + 0.5);
   if (id > 254.5) {
     float stripe = step(0.5, fract((cell.x + uTime * uU0 * 60.0) / 24.0));
@@ -288,10 +290,10 @@ void main() {
     outColor = vec4(mix(c, vec3(1.0, 0.85, 0.3), glow), 1.0);
     return;
   }
-  vec4 m = texture(uMacro, vUv);
+  vec4 m = texture(uMacro, uv);
   vec3 col;
   if (uMode == 0) {
-    float d = texture(uDye, vUv).r;
+    float d = texture(uDye, uv).r;
     float speed = length(m.xy) / uU0;
     vec3 bg = mix(vec3(0.05, 0.08, 0.13), vec3(0.08, 0.14, 0.22), clamp(speed - 0.4, 0.0, 1.0));
     col = mix(bg, vec3(0.92, 0.96, 1.0), clamp(d * 1.1, 0.0, 1.0));

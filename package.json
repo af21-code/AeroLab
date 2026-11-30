@@ -1,0 +1,13 @@
+{
+  "name": "aerolab",
+  "version": "0.1.0",
+  "description": "AeroLab – Virtual Wind Tunnel: browser-based Lattice Boltzmann wind tunnel for car aerodynamics",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "typecheck": "tsc -p jsconfig.json"
+  },
+  "author": "Angelo Fusco",
+  "license": "MIT"
+}

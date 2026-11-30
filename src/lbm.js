@@ -174,7 +174,7 @@ export class LBMSolver {
 
   /**
    * Draw the current state on the canvas.
-   * @param {{mode: number, palette: Float32Array, highlight: number, time: number}} view
+   * @param {{mode: number, palette: Float32Array, highlight: number, time: number, window: [number, number, number, number]}} view
    */
   render(view) {
     const gl = this.gl;
@@ -191,6 +191,7 @@ export class LBMSolver {
     gl.uniform3fv(this.#loc(p, 'uPalette'), view.palette);
     gl.uniform1f(this.#loc(p, 'uHighlight'), view.highlight);
     gl.uniform1f(this.#loc(p, 'uTime'), view.time);
+    gl.uniform4fv(this.#loc(p, 'uView'), view.window);
     this.#draw();
   }
 
