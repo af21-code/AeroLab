@@ -26,10 +26,19 @@ const ivec2 C[9] = ivec2[9](ivec2(0,0), ivec2(1,0), ivec2(0,1), ivec2(-1,0), ive
 const float W[9] = float[9](4.0/9.0, 1.0/9.0, 1.0/9.0, 1.0/9.0, 1.0/9.0,
                             1.0/36.0, 1.0/36.0, 1.0/36.0, 1.0/36.0);
 const int OPP[9] = int[9](0, 3, 4, 1, 2, 7, 8, 5, 6);
+const int MIRROR_Y[9] = int[9](0, 1, 4, 3, 2, 8, 7, 6, 5);
 
 float feq(int i, float rho, vec2 u) {
   float cu = dot(vec2(C[i]), u);
   return W[i] * rho * (1.0 + 3.0 * cu + 4.5 * cu * cu - 1.5 * dot(u, u));
+}
+// absorbing layers (same constants as validation/lbm_reference.py)
+float sponge(ivec2 p, ivec2 size) {
+  float a = clamp((30.0 - float(p.x)) / 30.0, 0.0, 1.0);
+  float b = clamp((float(p.x) - float(size.x - 1 - 80)) / 80.0, 0.0, 1.0);
+  float c = clamp((float(p.y) - float(size.y - 1 - 40)) / 40.0, 0.0, 1.0);
+  float m = max(max(a, b), c);
+  return 0.04 * m * m;
 }
 float cellId(sampler2D mask, ivec2 p) {
   return floor(texelFetch(mask, p, 0).r * 255.0 + 0.5);
@@ -71,11 +80,13 @@ void main() {
  * stable at the Reynolds numbers needed for a car-like flow.
  *
  * Boundaries:
- *  - left (inlet) and top: free-stream equilibrium at velocity uU0
- *  - right (outlet): zero-gradient
+ *  - left (inlet): free-stream equilibrium at velocity uU0
+ *  - top: free-slip wall (specular reflection), like a wind tunnel ceiling
+ *  - right (outlet): equilibrium at the reference density with the local
+ *    velocity, which anchors the pressure and lets the wake leave the domain
  *  - solid car parts: half-way bounce-back (no-slip)
- *  - ground (id 255): moving-wall bounce-back at the free-stream speed,
- *    like the rolling road of a real automotive wind tunnel
+ *  - ground (id 255): equilibrium moving wall at the free-stream speed, like
+ *    the rolling road of a real automotive wind tunnel
  */
 export const STEP_FRAG = `#version 300 es
 precision highp float;
@@ -110,16 +121,27 @@ void main() {
   }
   float own[9];
   loadF(uF0, uF1, uF2, p, own);
+  float rhoOwn = 0.0;
+  for (int i = 0; i < 9; i++) rhoOwn += own[i];
   for (int i = 0; i < 9; i++) {
     ivec2 q = p - C[i];
-    if (q.x < 0 || q.y >= uSize.y) { f[i] = feq(i, 1.0, uU0); continue; }
+    if (q.x < 0) { f[i] = feq(i, 1.0, uU0); continue; }
+    if (q.y >= uSize.y) {
+      // free-slip ceiling: the mirrored population from the neighbour column
+      int m = MIRROR_Y[i];
+      ivec2 r = ivec2(p.x - C[i].x, p.y);
+      if (r.x < 0) f[i] = feq(i, 1.0, uU0);
+      else if (r.x >= uSize.x) f[i] = own[m];
+      else f[i] = fetchF(uF0, uF1, uF2, r, m);
+      continue;
+    }
     if (q.x >= uSize.x) { f[i] = own[i]; continue; }
     if (q.y < 0) { f[i] = own[OPP[i]]; continue; }
     float qid = cellId(uMask, q);
-    if (qid > 0.5) {
-      float fb = own[OPP[i]];
-      if (qid > 254.5) fb += 6.0 * W[i] * dot(vec2(C[i]), uU0);
-      f[i] = fb;
+    if (qid > 254.5) {
+      f[i] = feq(i, rhoOwn, uU0);
+    } else if (qid > 0.5) {
+      f[i] = own[OPP[i]];
     } else {
       f[i] = fetchF(uF0, uF1, uF2, q, i);
     }
@@ -145,7 +167,17 @@ void main() {
   }
   float q = sqrt(2.0 * (pxx * pxx + pyy * pyy + 2.0 * pxy * pxy));
   float tau = 0.5 * (uTau0 + sqrt(uTau0 * uTau0 + 18.0 * uCs2 * q / rho));
-  for (int i = 0; i < 9; i++) f[i] -= (f[i] - fe[i]) / tau;
+  if (p.x == uSize.x - 1) {
+    for (int i = 0; i < 9; i++) f[i] = feq(i, 1.0, u);
+  } else {
+    for (int i = 0; i < 9; i++) f[i] -= (f[i] - fe[i]) / tau;
+    // absorbing layers near inlet, outlet and ceiling: relax the density towards the
+    // reference value so pressure waves leave the tunnel instead of bouncing around
+    float sp = sponge(p, uSize);
+    if (sp > 0.0) {
+      for (int i = 0; i < 9; i++) f[i] += sp * (feq(i, 1.0, u) - f[i]);
+    }
+  }
   writeF(f);
 }`;
 
@@ -206,7 +238,8 @@ void main() {
     if (q.x < 0 || q.y < 0 || q.x >= uSize.x || q.y >= uSize.y) continue;
     float qid = cellId(uMask, q);
     if (qid > 0.5 && qid < 254.5) {
-      F += 2.0 * vec2(C[i]) * f[i];
+      // gauge pressure: subtract the rest equilibrium so each part's force is meaningful
+      F += 2.0 * vec2(C[i]) * (f[i] - W[i]);
       part = max(part, qid);
     }
   }
