@@ -78,9 +78,10 @@ export function carShapes(c) {
     [0.995, h + 0.15], [1.0, h + 0.1], [0.99, h + 0.05],
   ];
   /** @type {Array<[number, number]>} */
-  const rear = c.diffuser
+  const rear = /** @type {Array<[number, number]>} */ (c.diffuser
     ? [[0.995, h + 0.06], [0.74, h]]
-    : [[0.96, h + 0.015], [0.9, h]];
+    : [[0.96, h + 0.015], [0.9, h]]);
+  /** @type {Array<[number, number]>} */
   const body = [...top, ...rear, [0.04, h]];
 
   /** @type {Array<{id: number, poly: Array<[number, number]>}>} */

@@ -65,6 +65,7 @@ export class LBMSolver {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    /** @type {Uint8Array} */
     this.mask = new Uint8Array(this.w * this.h);
     this.setMask(this.mask);
 

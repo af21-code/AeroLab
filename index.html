@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AeroLab – Virtual Wind Tunnel</title>
+  <meta name="description" content="Interactive browser wind tunnel: turn a road car into a GT3 car and watch the airflow, drag and downforce change live.">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -12,16 +13,60 @@
       <span class="logo">AeroLab</span>
       <span class="tag">Virtual Wind Tunnel</span>
     </div>
+    <nav class="modes" id="modes" aria-label="Visual mode"></nav>
   </header>
+
   <div class="layout">
     <main class="stage">
       <div class="tunnel-wrap">
-        <canvas id="tunnel"></canvas>
-        <canvas id="overlay"></canvas>
+        <canvas id="tunnel" aria-label="Simulated airflow around the car"></canvas>
+        <canvas id="overlay" aria-hidden="true"></canvas>
+        <div class="flow-arrow" aria-hidden="true">airflow →</div>
       </div>
+      <p class="legend" id="legend"></p>
       <div id="error" class="error" hidden></div>
+
+      <div class="below">
+        <section class="telemetry" aria-labelledby="tele-title">
+          <div class="tele-head">
+            <h2 id="tele-title">Telemetry</h2>
+            <span class="status" id="status">measuring…</span>
+          </div>
+          <div class="stats">
+            <div class="stat"><span class="label">Downforce</span><span class="value" id="v-df">–</span><span class="delta" id="d-df"></span></div>
+            <div class="stat"><span class="label">Drag</span><span class="value" id="v-cd">–</span><span class="delta" id="d-cd"></span></div>
+            <div class="stat"><span class="label">Efficiency</span><span class="value" id="v-eff">–</span><span class="delta" id="d-eff"></span></div>
+            <div class="stat"><span class="label">Front balance</span><span class="value" id="v-bal">–</span><span class="delta" id="d-bal"></span></div>
+          </div>
+          <canvas id="chart" height="120"></canvas>
+          <div class="chart-key"><span class="k-df">downforce</span><span class="k-cd">drag</span></div>
+          <h3>Downforce by part</h3>
+          <div id="breakdown" class="breakdown"></div>
+        </section>
+
+        <section class="explain" aria-live="polite">
+          <h2 id="ex-title"></h2>
+          <p id="ex-what"></p>
+          <p class="look"><strong>Look at:</strong> <span id="ex-look"></span></p>
+          <div class="tour" id="tour" hidden>
+            <span id="tour-step"></span>
+            <button id="tour-next">Next part →</button>
+          </div>
+        </section>
+      </div>
+
+      <p class="note">
+        2D side-view Lattice Boltzmann simulation (D2Q9 with a Smagorinsky turbulence model) at a Reynolds number of about
+        <span id="re">11,000</span>; a real car at motorway speed runs at about 10,000,000. The trends are physical, the
+        absolute numbers are not a real car's coefficients. Coefficients use the car length as reference.
+      </p>
     </main>
+
     <aside class="side">
+      <section>
+        <h2>Start here</h2>
+        <button id="tour-start" class="primary">Build a GT3 step by step</button>
+      </section>
       <section>
         <h2>Presets</h2>
         <div class="presets">
@@ -40,6 +85,7 @@
       </section>
       <section>
         <button id="resetFlow" class="ghost">Restart the airflow</button>
+        <p class="perf" id="perf"></p>
       </section>
     </aside>
   </div>

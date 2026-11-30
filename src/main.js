@@ -1,6 +1,8 @@
 // @ts-check
 import { LBMSolver } from './lbm.js';
-import { buildMask, carShapes, PRESETS, ROAD_CAR, WHEEL, rideHeight, PART } from './geometry.js';
+import { buildMask, carShapes, PRESETS, ROAD_CAR, WHEEL, rideHeight, PART, BUILD_ORDER } from './geometry.js';
+import { aggregateForces, Telemetry } from './telemetry.js';
+import { EXPLAIN, PART_NAMES, MODES } from './content.js';
 
 /** Grid and car placement. 800 x 300 cells; the car is 280 cells long. */
 const PLACE = { width: 800, height: 300, x0: 150, length: 280, groundRows: 2 };
@@ -26,6 +28,14 @@ for (const [id, rgb] of Object.entries(PART_COLORS)) palette.set(rgb, Number(id)
 let config = { ...ROAD_CAR };
 let highlight = -1;
 let highlightUntil = 0;
+let mode = 0;
+/** step of the guided tour, -1 when not running */
+let tourStep = -1;
+/** road-car reference values, recorded once the road car has been measured */
+/** @type {{cd: number, downforce: number, efficiency: number, frontShare: number} | null} */
+let baseline = null;
+
+const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('tunnel'));
 const overlay = /** @type {HTMLCanvasElement} */ (document.getElementById('overlay'));
@@ -127,6 +137,7 @@ function drawOverlay() {
 function setConfig(patch, flashPart) {
   config = { ...config, ...patch };
   solver.setMask(buildMask(config, PLACE));
+  telemetry?.markChange(solver.steps);
   drawOverlay();
   syncControls();
   if (flashPart !== undefined) {
@@ -154,15 +165,179 @@ function buildControls() {
     row.className = 'part';
     row.innerHTML = `<input type="checkbox" data-key="${c.key}"><span>${c.label}</span>`;
     const input = /** @type {HTMLInputElement} */ (row.querySelector('input'));
-    input.addEventListener('change', () => setConfig({ [c.key]: input.checked }, input.checked ? c.part : undefined));
+    input.addEventListener('change', () => {
+      setConfig({ [c.key]: input.checked }, input.checked ? c.part : undefined);
+      if (input.checked) explain(c.key);
+    });
     list.appendChild(row);
   }
   const angle = /** @type {HTMLInputElement} */ (document.getElementById('wingAngle'));
   angle.addEventListener('input', () => setConfig({ wingAngle: Number(angle.value) }));
   for (const btn of document.querySelectorAll('[data-preset]')) {
-    btn.addEventListener('click', () => setConfig({ ...PRESETS[/** @type {HTMLElement} */ (btn).dataset.preset ?? 'road'] }));
+    btn.addEventListener('click', () => {
+      const name = /** @type {HTMLElement} */ (btn).dataset.preset ?? 'road';
+      endTour();
+      setConfig({ ...PRESETS[name] });
+      explain(name === 'gt3' ? 'gt3' : name === 'road' ? 'intro' : 'ducktail');
+    });
   }
-  /** @type {HTMLElement} */ (document.getElementById('resetFlow')).addEventListener('click', () => solver.reset());
+  $('resetFlow').addEventListener('click', () => { solver.reset(); telemetry.reset(0); });
+
+  const modes = $('modes');
+  MODES.forEach((m, i) => {
+    const b = document.createElement('button');
+    b.textContent = m.name;
+    b.addEventListener('click', () => setMode(i));
+    modes.appendChild(b);
+  });
+  $('tour-start').addEventListener('click', startTour);
+  $('tour-next').addEventListener('click', nextTourStep);
+}
+
+/** @param {number} i */
+function setMode(i) {
+  mode = i;
+  document.querySelectorAll('#modes button').forEach((b, k) => b.classList.toggle('on', k === i));
+  $('legend').textContent = MODES[i].legend;
+}
+
+/** Show the plain-language explanation of a part. @param {string} key */
+function explain(key) {
+  const e = EXPLAIN[key];
+  if (!e) return;
+  $('ex-title').textContent = e.title;
+  $('ex-what').textContent = e.what;
+  $('ex-look').textContent = e.look;
+  if (e.mode !== undefined) setMode(e.mode);
+}
+
+// ------------------------------------------------------------ guided tour
+
+function startTour() {
+  tourStep = 0;
+  setConfig({ ...PRESETS.road });
+  explain('intro');
+  setMode(0);
+  $('tour').hidden = false;
+  updateTourLabel();
+}
+
+function nextTourStep() {
+  if (tourStep < 0) return;
+  if (tourStep >= BUILD_ORDER.length) { endTour(); return; }
+  const key = BUILD_ORDER[tourStep];
+  const part = CONTROLS.find((c) => c.key === key)?.part;
+  setConfig({ [key]: true }, part);
+  tourStep += 1;
+  if (tourStep >= BUILD_ORDER.length) {
+    explain('rearWing');
+  } else {
+    explain(key);
+  }
+  updateTourLabel();
+}
+
+function updateTourLabel() {
+  const done = tourStep >= BUILD_ORDER.length;
+  $('tour-step').textContent = done
+    ? 'Done: this is the GT3 configuration.'
+    : `Step ${tourStep + 1} of ${BUILD_ORDER.length}: add ${CONTROLS.find((c) => c.key === BUILD_ORDER[tourStep])?.label.toLowerCase()}`;
+  $('tour-next').textContent = done ? 'Finish' : 'Next part →';
+  if (done) $('tour-next').onclick = () => { explain('gt3'); endTour(); };
+}
+
+function endTour() {
+  tourStep = -1;
+  $('tour').hidden = true;
+  $('tour-next').onclick = null;
+}
+
+// ------------------------------------------------------------- telemetry
+
+/** @type {Telemetry} */
+let telemetry;
+
+/** @param {number} v @param {number} [digits] */
+const fmt = (v, digits = 2) => (Number.isFinite(v) ? v.toFixed(digits) : '–');
+
+/**
+ * Show the change against the road car.
+ * @param {string} id @param {number} v @param {number} ref @param {boolean} higherIsBetter @param {'pct' | 'pts'} [kind]
+ */
+function delta(id, v, ref, higherIsBetter, kind = 'pct') {
+  const el = $(id);
+  if (!baseline || !Number.isFinite(v) || !Number.isFinite(ref) || isRoadCar()) { el.textContent = ''; el.className = 'delta'; return; }
+  const d = kind === 'pts' ? (v - ref) * 100 : v - ref;
+  const text = kind === 'pts' ? `${d >= 0 ? '+' : ''}${d.toFixed(0)} pts vs road car` : `${d >= 0 ? '+' : ''}${d.toFixed(2)} vs road car`;
+  el.textContent = text;
+  el.className = 'delta ' + ((d >= 0) === higherIsBetter ? 'up' : 'down');
+}
+
+function isRoadCar() {
+  return Object.entries(ROAD_CAR).every(([k, v]) => k === 'wingAngle' || config[/** @type {keyof typeof config} */ (k)] === v);
+}
+
+function renderTelemetry() {
+  const t = telemetry;
+  const settling = t.isSettling(solver.steps);
+  const status = $('status');
+  status.textContent = settling ? 'measuring…' : 'stable';
+  status.className = 'status' + (settling ? '' : ' ok');
+  if (!settling && isRoadCar()) {
+    baseline = { cd: t.cd, downforce: t.downforce, efficiency: t.efficiency, frontShare: t.frontShare };
+  }
+  $('v-df').textContent = fmt(t.downforce);
+  $('v-cd').textContent = fmt(t.cd);
+  $('v-eff').textContent = fmt(t.efficiency, 1);
+  $('v-bal').textContent = t.downforce > 0.02 ? `${fmt(t.frontShare * 100, 0)}%` : '–';
+  if (baseline) {
+    delta('d-df', t.downforce, baseline.downforce, true);
+    delta('d-cd', t.cd, baseline.cd, false);
+    delta('d-eff', t.efficiency, baseline.efficiency, true);
+    $('d-bal').textContent = '';
+  }
+  drawChart();
+  drawBreakdown();
+}
+
+function drawChart() {
+  const c = /** @type {HTMLCanvasElement} */ ($('chart'));
+  const w = (c.width = c.clientWidth * devicePixelRatio);
+  const h = (c.height = 120 * devicePixelRatio);
+  const g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
+  g.clearRect(0, 0, w, h);
+  const hist = telemetry.history;
+  if (hist.length < 2) return;
+  const vals = hist.flatMap((p) => [p.cd, p.downforce]).filter(Number.isFinite);
+  const lo = Math.min(0, ...vals), hi = Math.max(0.1, ...vals);
+  const Y = (/** @type {number} */ v) => h - 8 * devicePixelRatio - ((v - lo) / (hi - lo)) * (h - 16 * devicePixelRatio);
+  const X = (/** @type {number} */ i) => (i / (telemetry.historyLength - 1)) * w;
+  g.strokeStyle = '#22324a';
+  g.lineWidth = 1;
+  g.beginPath(); g.moveTo(0, Y(0)); g.lineTo(w, Y(0)); g.stroke();
+  for (const [key, color] of /** @type {const} */ ([['downforce', '#3cc6c0'], ['cd', '#f2994a']])) {
+    g.strokeStyle = color;
+    g.lineWidth = 2 * devicePixelRatio;
+    g.beginPath();
+    hist.forEach((p, i) => { const v = p[key]; if (i === 0) g.moveTo(X(i), Y(v)); else g.lineTo(X(i), Y(v)); });
+    g.stroke();
+  }
+}
+
+function drawBreakdown() {
+  const box = $('breakdown');
+  const rows = [...telemetry.partDownforce.entries()]
+    .filter(([id]) => id in PART_NAMES)
+    .sort((a, b) => b[1] - a[1]);
+  const max = Math.max(0.05, ...rows.map(([, v]) => Math.abs(v)));
+  box.innerHTML = rows.map(([id, v]) => {
+    const width = (Math.abs(v) / max) * 50;
+    const left = v >= 0 ? 50 : 50 - width;
+    const color = v >= 0 ? 'var(--accent)' : 'var(--warn)';
+    return `<div class="bar"><span>${PART_NAMES[/** @type {keyof typeof PART_NAMES} */ (id)]}</span>`
+      + `<span class="track"><span class="fill" style="left:${left}%;width:${width}%;background:${color}"></span></span>`
+      + `<span class="num">${v.toFixed(2)}</span></div>`;
+  }).join('');
 }
 
 function syncControls() {
@@ -179,12 +354,24 @@ function syncControls() {
 function start() {
   if (!gl) throw new Error('WebGL2 is not available in this browser.');
   solver = new LBMSolver(gl, { width: PLACE.width, height: PLACE.height, ...FLOW });
+  telemetry = new Telemetry({ u0: FLOW.u0, length: PLACE.length });
+  $('re').textContent = (Math.round(solver.reynolds(PLACE.length) / 100) * 100).toLocaleString('en-US');
   buildControls();
+  setMode(0);
+  explain('intro');
   const preset = new URLSearchParams(location.search).get('preset');
   setConfig(preset && preset in PRESETS ? { ...PRESETS[preset] } : {});
   const t0 = performance.now();
   let stepsPerFrame = 20;
   let last = performance.now();
+  let frames = 0;
+  let perfT = performance.now();
+  let perfSteps = 0;
+  const axles = {
+    frontAxleX: PLACE.x0 + WHEEL.frontX * PLACE.length,
+    rearAxleX: PLACE.x0 + WHEEL.rearX * PLACE.length,
+    groundRows: PLACE.groundRows,
+  };
   const frame = () => {
     const now = performance.now();
     const dt = now - last;
@@ -199,12 +386,22 @@ function start() {
       drawOverlay();
       if (now > highlightUntil) { highlight = -1; drawOverlay(); }
     }
-    solver.render({ mode: 0, palette, highlight: -1, time: (now - t0) / 1000, window: VIEW });
+    solver.render({ mode, palette, highlight: -1, time: (now - t0) / 1000, window: VIEW });
+    frames += 1;
+    perfSteps += stepsPerFrame;
+    if (frames % 8 === 0) {
+      telemetry.update(aggregateForces(solver.readForces(), PLACE.width, PLACE.height, axles), solver.steps);
+      renderTelemetry();
+    }
+    if (now - perfT > 1000) {
+      $('perf').textContent = `${Math.round((perfSteps * 1000) / (now - perfT))} time steps per second`;
+      perfT = now; perfSteps = 0;
+    }
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
   // @ts-ignore expose for debugging
-  window.aerolab = { solver, setConfig, get config() { return config; } };
+  window.aerolab = { solver, setConfig, telemetry, setMode, get config() { return config; } };
 }
 
 try {
