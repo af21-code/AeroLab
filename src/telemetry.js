@@ -76,6 +76,8 @@ export class Telemetry {
     this.cd = NaN;
     this.downforce = NaN;
     this.frontShare = NaN;
+    /** aero load coefficient on the front axle (positive = pushes down) */
+    this.frontLoad = NaN;
     /** @type {Map<number, number>} downforce coefficient by part */
     this.partDownforce = new Map();
     this.lastStep = 0;
@@ -88,6 +90,7 @@ export class Telemetry {
     this.cd = NaN;
     this.downforce = NaN;
     this.frontShare = NaN;
+    this.frontLoad = NaN;
     this.partDownforce = new Map();
     this.history = [];
     this.lastStep = step;
@@ -122,6 +125,7 @@ export class Telemetry {
     this.cd = mix(this.cd, cd);
     this.downforce = mix(this.downforce, df);
     if (Number.isFinite(share)) this.frontShare = mix(this.frontShare, share);
+    this.frontLoad = mix(this.frontLoad, coefficient(sample.frontLoad, this.u0, this.length));
     for (const [id, f] of sample.byPart) {
       this.partDownforce.set(id, mix(this.partDownforce.get(id) ?? NaN, -coefficient(f.fy, this.u0, this.length)));
     }

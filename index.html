@@ -33,10 +33,10 @@
             <span class="status" id="status">measuring…</span>
           </div>
           <div class="stats">
-            <div class="stat"><span class="label">Downforce</span><span class="value" id="v-df">–</span><span class="delta" id="d-df"></span></div>
+            <div class="stat"><span class="label" id="l-df">Downforce</span><span class="value" id="v-df">–</span><span class="delta" id="d-df"></span></div>
             <div class="stat"><span class="label">Drag</span><span class="value" id="v-cd">–</span><span class="delta" id="d-cd"></span></div>
             <div class="stat"><span class="label">Efficiency</span><span class="value" id="v-eff">–</span><span class="delta" id="d-eff"></span></div>
-            <div class="stat"><span class="label">Front balance</span><span class="value" id="v-bal">–</span><span class="delta" id="d-bal"></span></div>
+            <div class="stat"><span class="label">Front · rear axle</span><span class="value small" id="v-bal">–</span><span class="delta" id="d-bal">+ pushes down, − lifts</span></div>
           </div>
           <canvas id="chart" height="120"></canvas>
           <div class="chart-key"><span class="k-df">downforce</span><span class="k-cd">drag</span></div>
@@ -58,7 +58,8 @@
       <p class="note">
         2D side-view Lattice Boltzmann simulation (D2Q9 with a Smagorinsky turbulence model) at a Reynolds number of about
         <span id="re">11,000</span>; a real car at motorway speed runs at about 10,000,000. The trends are physical, the
-        absolute numbers are not a real car's coefficients. Coefficients use the car length as reference.
+        absolute numbers are not a real car's coefficients: in 2D the air cannot escape around the sides of the car, so
+        body lift is larger than on a real car. Coefficients use the car length as reference.
       </p>
     </main>
 

@@ -9,8 +9,8 @@ import { PART } from './geometry.js';
 export const EXPLAIN = {
   intro: {
     title: 'A road car in the wind tunnel',
-    what: 'Air flows from left to right, the road moves under the car like the rolling road of a real wind tunnel. A normal road car is shaped for low drag and comfort: at speed, the air flowing over its curved roof actually lifts it slightly.',
-    look: 'Watch the smoke split at the nose, accelerate over the roof and tumble in the wake behind the tail. The numbers below show drag and downforce: a negative downforce means lift.',
+    what: 'Air flows from left to right, the road moves under the car like the rolling road of a real wind tunnel. A normal road car is shaped for low drag, space and comfort: at speed, the fast air flowing over its curved roof has low pressure, so the car is lifted.',
+    look: 'Watch the smoke split at the nose, accelerate over the roof and tumble in the wake behind the tail. The telemetry below shows lift or downforce, drag, and how the vertical load is shared between the front and rear axles.',
   },
   lowered: {
     title: 'Lower ride height',
@@ -62,8 +62,8 @@ export const EXPLAIN = {
   },
   gt3: {
     title: 'Now it is a GT3 car',
-    what: 'Every part works with the others: the splitter and canards load the front, the floor and diffuser make downforce over the whole length of the car, and the wing balances the rear. Drag is higher than the road car, but the downforce lets the car corner much faster.',
-    look: 'Compare the numbers with the road car: look at the change in downforce, drag and front/rear balance.',
+    what: 'Every part works with the others: the floor and diffuser make the air under the car fast and low-pressure, the splitter and canards work on the front, and the wing loads the rear. Together they turn the lift of the road car into downforce. Drag goes up, but the extra grip lets the car corner much faster.',
+    look: 'Compare with the road car in the telemetry: the change in downforce, the higher drag and the load on each axle.',
   },
 };
 

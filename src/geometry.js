@@ -46,7 +46,7 @@ export const PRESETS = Object.freeze({
   sport: { ...ROAD_CAR, lowered: true, flatFloor: true, ducktail: true },
   gt3: {
     lowered: true, flatFloor: true, splitter: true, canards: true,
-    ducts: true, ducktail: false, diffuser: true, rearWing: true, wingAngle: 10,
+    ducts: true, ducktail: false, diffuser: true, rearWing: true, wingAngle: 12,
   },
 });
 
@@ -79,7 +79,7 @@ export function carShapes(c) {
   ];
   /** @type {Array<[number, number]>} */
   const rear = /** @type {Array<[number, number]>} */ (c.diffuser
-    ? [[0.995, h + 0.06], [0.74, h]]
+    ? [[0.995, h + 0.07], [0.72, h]]
     : [[0.96, h + 0.015], [0.9, h]]);
   /** @type {Array<[number, number]>} */
   const body = [...top, ...rear, [0.04, h]];
@@ -88,7 +88,7 @@ export function carShapes(c) {
   const solids = [{ id: PART.BODY, poly: body }];
 
   if (c.flatFloor) {
-    const end = c.diffuser ? 0.74 : 0.92;
+    const end = c.diffuser ? 0.72 : 0.92;
     solids.push({ id: PART.FLOOR, poly: rect(0.05, end, h - 0.003, h + 0.004) });
   } else {
     // exposed mechanicals: exhaust, fuel tank, suspension parts
@@ -97,7 +97,7 @@ export function carShapes(c) {
     }
   }
   if (c.diffuser) {
-    solids.push({ id: PART.DIFFUSER, poly: [[0.74, h - 0.003], [0.995, h + 0.057], [0.995, h + 0.067], [0.74, h + 0.006]] });
+    solids.push({ id: PART.DIFFUSER, poly: [[0.72, h - 0.003], [0.995, h + 0.067], [0.995, h + 0.077], [0.72, h + 0.006]] });
   }
   if (c.splitter) {
     solids.push({ id: PART.SPLITTER, poly: rect(-0.035, 0.1, h - 0.004, h + 0.003) });
@@ -112,10 +112,18 @@ export function carShapes(c) {
   /** @type {Array<[number, number]> | null} */
   let wing = null;
   if (c.rearWing) {
+    // two-element wing, as on GT3 cars: a main plane plus a steeper flap behind it
     wing = placeAirfoil(naca4(0.06, 0.4, 0.12), {
-      x: 0.84, y: h + 0.272, chord: 0.13, angleDeg: c.wingAngle, inverted: true,
+      x: 0.835, y: h + 0.292, chord: 0.12, angleDeg: c.wingAngle, inverted: true,
+    });
+    const a = (c.wingAngle * Math.PI) / 180;
+    const flap = placeAirfoil(naca4(0.06, 0.4, 0.12), {
+      x: 0.835 + 0.112 * Math.cos(a), y: h + 0.292 + 0.112 * Math.sin(a) + 0.012,
+      chord: 0.06, angleDeg: c.wingAngle + 22, inverted: true,
     });
     solids.push({ id: PART.REAR_WING, poly: wing });
+    solids.push({ id: PART.REAR_WING, poly: flap });
+    wing = [...wing, ...flap];
   }
 
   /** @type {Array<Array<[number, number]>>} */

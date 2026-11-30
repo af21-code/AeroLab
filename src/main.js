@@ -268,6 +268,11 @@ function delta(id, v, ref, higherIsBetter, kind = 'pct') {
   const el = $(id);
   if (!baseline || !Number.isFinite(v) || !Number.isFinite(ref) || isRoadCar()) { el.textContent = ''; el.className = 'delta'; return; }
   const d = kind === 'pts' ? (v - ref) * 100 : v - ref;
+  if (id === 'd-df') {
+    el.textContent = `${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(2)} downforce vs road car`;
+    el.className = 'delta ' + (d >= 0 ? 'up' : 'down');
+    return;
+  }
   const text = kind === 'pts' ? `${d >= 0 ? '+' : ''}${d.toFixed(0)} pts vs road car` : `${d >= 0 ? '+' : ''}${d.toFixed(2)} vs road car`;
   el.textContent = text;
   el.className = 'delta ' + ((d >= 0) === higherIsBetter ? 'up' : 'down');
@@ -284,17 +289,21 @@ function renderTelemetry() {
   status.textContent = settling ? 'measuring…' : 'stable';
   status.className = 'status' + (settling ? '' : ' ok');
   if (!settling && isRoadCar()) {
-    baseline = { cd: t.cd, downforce: t.downforce, efficiency: t.efficiency, frontShare: t.frontShare };
+    baseline = { cd: t.cd, downforce: t.downforce, efficiency: t.efficiency, frontShare: t.frontLoad };
   }
-  $('v-df').textContent = fmt(t.downforce);
+  const lift = t.downforce < 0;
+  $('l-df').textContent = lift ? 'Lift' : 'Downforce';
+  $('l-df').className = 'label' + (lift ? ' lift' : '');
+  $('v-df').textContent = fmt(Math.abs(t.downforce));
   $('v-cd').textContent = fmt(t.cd);
-  $('v-eff').textContent = fmt(t.efficiency, 1);
-  $('v-bal').textContent = t.downforce > 0.02 ? `${fmt(t.frontShare * 100, 0)}%` : '–';
+  $('v-eff').textContent = t.downforce > 0.05 ? fmt(t.efficiency, 1) : '–';
+  const front = t.frontLoad, rear = t.downforce - t.frontLoad;
+  const sgn = (/** @type {number} */ v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2);
+  $('v-bal').textContent = Number.isFinite(front) ? `${sgn(front)} · ${sgn(rear)}` : '–';
   if (baseline) {
     delta('d-df', t.downforce, baseline.downforce, true);
     delta('d-cd', t.cd, baseline.cd, false);
-    delta('d-eff', t.efficiency, baseline.efficiency, true);
-    $('d-bal').textContent = '';
+    $('d-eff').textContent = '';
   }
   drawChart();
   drawBreakdown();
