@@ -1,6 +1,12 @@
 # AeroLab – Virtual Wind Tunnel
 
+[![Live demo](https://img.shields.io/badge/Live%20demo-af21--code.github.io%2FAeroLab-3cc6c0)](https://af21-code.github.io/AeroLab/)
+[![CI](https://github.com/af21-code/AeroLab/actions/workflows/ci.yml/badge.svg)](https://github.com/af21-code/AeroLab/actions/workflows/ci.yml)
+[![Deploy](https://github.com/af21-code/AeroLab/actions/workflows/pages.yml/badge.svg)](https://github.com/af21-code/AeroLab/actions/workflows/pages.yml)
+
 **An interactive wind tunnel in the browser that shows how aerodynamics turns a road car into a GT3 race car.**
+
+**▶ Try it live: [af21-code.github.io/AeroLab](https://af21-code.github.io/AeroLab/)** (desktop browser with WebGL2; no install)
 
 Start from an ordinary road car, then add aero parts one at a time (lower ride height, flat floor, front splitter, canards, cooling duct, diffuser, rear wing) and watch the airflow and the numbers change live: lift or downforce, drag, and the aero load on each axle.
 
@@ -9,7 +15,7 @@ AeroLab is built for two audiences:
 - **People who are curious about car aerodynamics** with no engineering background: every part comes with a short, plain-language explanation of what it does, why it works, and what to look at on screen. A guided tour builds the GT3 car step by step.
 - **Engineers, students and recruiters**: the flow is computed by a real Lattice Boltzmann solver running on the GPU, the forces come from the simulated flow itself, the GPU code is checked against an independent CPU reference, and the method is validated on a classic benchmark.
 
-No install and no build step: it is a static web page (WebGL2) that runs in any recent desktop browser.
+No install and no build step: it is a static web page (WebGL2) that runs in any recent desktop browser. It is published on GitHub Pages at **https://af21-code.github.io/AeroLab/**, redeployed automatically on every push to `main` (`.github/workflows/pages.yml`).
 
 ## What you can do
 
