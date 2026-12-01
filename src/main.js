@@ -112,9 +112,9 @@ function drawOverlay() {
   if (wing) {
     ctx.strokeStyle = PART_FILL;
     ctx.lineWidth = 5;
-    for (const x of [0.875, 0.93]) {
-      const [x1, y1] = toPx(x, h + 0.178);
-      const [x2, y2] = toPx(x + 0.005, h + 0.262);
+    for (const x of [0.87, 0.92]) {
+      const [x1, y1] = toPx(x, h + 0.18);
+      const [x2, y2] = toPx(x + 0.004, h + 0.288 + (x - 0.835) * Math.tan((config.wingAngle * Math.PI) / 180));
       ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
     }
   }
@@ -299,7 +299,7 @@ function renderTelemetry() {
   $('v-eff').textContent = t.downforce > 0.05 ? fmt(t.efficiency, 1) : '–';
   const front = t.frontLoad, rear = t.downforce - t.frontLoad;
   const sgn = (/** @type {number} */ v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2);
-  $('v-bal').textContent = Number.isFinite(front) ? `${sgn(front)} · ${sgn(rear)}` : '–';
+  $('v-bal').innerHTML = Number.isFinite(front) ? `F ${sgn(front)}<br>R ${sgn(rear)}` : '–';
   if (baseline) {
     delta('d-df', t.downforce, baseline.downforce, true);
     delta('d-cd', t.cd, baseline.cd, false);

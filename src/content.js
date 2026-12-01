@@ -14,8 +14,8 @@ export const EXPLAIN = {
   },
   lowered: {
     title: 'Lower ride height',
-    what: 'With the car closer to the road, less air squeezes underneath, and the air that does has to speed up. Faster air has lower pressure, so the car is sucked towards the road.',
-    look: 'Switch to Pressure: the gap under the car turns blue (low pressure).',
+    what: 'Lowering the car changes how much air goes underneath. But on its own it is not enough: with the bumpy underside of a road car, the narrow gap chokes the air, which slows down and builds up pressure under the car, so the car can even lift more. Lowering pays off together with a smooth floor, the next step.',
+    look: 'Switch to Pressure and look under the car: red means the trapped air is pushing the car up.',
     mode: 2,
   },
   flatFloor: {
