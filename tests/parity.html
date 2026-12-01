@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>AeroLab GPU/CPU parity</title></head>
+<body>
+<canvas id="c" width="8" height="8"></canvas>
+<script type="module">
+// Runs the GPU solver for a fixed number of steps on the GT3 car and prints the
+// total force, to be compared with validation/lbm_reference.py (see tools/parity.py).
+import { LBMSolver } from '../src/lbm.js';
+import { buildMask, ROAD_CAR, BUILD_ORDER } from '../src/geometry.js';
+const place = { width: 800, height: 300, x0: 150, length: 280, groundRows: 2 };
+const steps = Number(new URLSearchParams(location.search).get('steps') ?? 400);
+const gl = document.getElementById('c').getContext('webgl2');
+const s = new LBMSolver(gl, { width: place.width, height: place.height, u0: 0.08, viscosity: 0.002 });
+// same car as mask 7 of tools/export_masks.mjs: road car plus every part of the build order
+const config = { ...ROAD_CAR };
+for (const key of BUILD_ORDER) config[key] = true;
+s.setMask(buildMask(config, place));
+s.step(steps);
+const buf = s.readForces();
+let fx = 0, fy = 0;
+for (let i = 0; i < buf.length; i += 4) { fx += buf[i]; fy += buf[i + 1]; }
+console.log('PARITY ' + JSON.stringify({ steps, fx, fy }));
+</script>
+</body>
+</html>
