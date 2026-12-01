@@ -1,0 +1,43 @@
+{
+  "grid": {
+    "width": 800,
+    "height": 300,
+    "car_length": 280
+  },
+  "u0": 0.08,
+  "viscosity": 0.002,
+  "reynolds": 11200,
+  "steps": 7000,
+  "averaging": "steps 3500-7000",
+  "note": "Reference NumPy solver, same scheme and geometry as the app. 2D side view.",
+  "results": [
+    {
+      "cd": 0.348,
+      "downforce": -0.663,
+      "efficiency": -1.9,
+      "front_share": null,
+      "config": "road"
+    },
+    {
+      "cd": 0.311,
+      "downforce": -1.55,
+      "efficiency": -4.99,
+      "front_share": null,
+      "config": "+lowered"
+    },
+    {
+      "cd": 0.318,
+      "downforce": -1.059,
+      "efficiency": -3.33,
+      "front_share": null,
+      "config": "+flatFloor"
+    },
+    {
+      "cd": 0.416,
+      "downforce": -0.004,
+      "efficiency": -0.01,
+      "front_share": null,
+      "config": "+rearWing"
+    }
+  ]
+}

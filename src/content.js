@@ -62,7 +62,7 @@ export const EXPLAIN = {
   },
   gt3: {
     title: 'Now it is a GT3 car',
-    what: 'Every part works with the others: the floor and diffuser make the air under the car fast and low-pressure, the splitter and canards work on the front, and the wing loads the rear. Together they turn the lift of the road car into downforce. Drag goes up, but the extra grip lets the car corner much faster.',
+    what: 'Every part works with the others: the floor and diffuser make the air under the car fast and low-pressure, the splitter and canards work on the front, and the wing loads the rear. Together they cancel the lift of the road car and push it towards downforce; on a real car, where air also flows around the sides, the effect is much stronger. Drag goes up, but the extra grip lets the car corner much faster.',
     look: 'Compare with the road car in the telemetry: the change in downforce, the higher drag and the load on each axle.',
   },
 };

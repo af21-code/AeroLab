@@ -1,0 +1,8 @@
+{
+  "reynolds": 100.0,
+  "diameter_cells": 24,
+  "steps": 30000,
+  "mean_cd": 1.416927981861206,
+  "cl_amplitude": 0.38539207990346436,
+  "strouhal": 0.16008004002001003
+}
